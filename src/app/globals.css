@@ -31,7 +31,7 @@
 body {
   background-color: var(--light-cyan);
   color: var(--navy);
-  font-family: var(--font-plus-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'DM Sans', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   padding: 20px;
 }
