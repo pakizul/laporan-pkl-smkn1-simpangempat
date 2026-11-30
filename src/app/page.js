@@ -16,8 +16,6 @@ const SPPD_MONTHS = {
 };
 
 async function preparePhotoForUpload(file) {
-  // Kompres SEMUA foto yang dipilih (berapapun ukurannya) agar ukuran file lebih kecil
-  // dan lebih ringan saat dikirim ke Google Drive / Apps Script
   return new Promise((resolve) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
@@ -42,7 +40,6 @@ async function preparePhotoForUpload(file) {
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Iterasi kualitas agar hasil kompres selalu lebih kecil dari ukuran aslinya
         const qualities = [0.76, 0.65, 0.55];
         const tryQuality = (idx) => {
           const q = qualities[idx];
@@ -170,7 +167,7 @@ export default function PublicReportFormPage() {
       return;
     }
     if (!isConfirmed) {
-      setErrorMsg("Harap centang konfirmasi bahwa data dan foto yang Anda masukkan sudah benar.");
+      setErrorMsg("Harap centang konfirmasi bahwa data Anda sudah benar sebelum mengirim.");
       return;
     }
 
@@ -455,7 +452,7 @@ export default function PublicReportFormPage() {
           </div>
         </section>
 
-        {/* Konfirmasi Data + Tombol Kirim + Feedback Terkirim berdekatan */}
+        {/* Centang Konfirmasi Data + Tombol Kirim + Feedback Terkirim berdekatan */}
         <div
           style={{
             background: "#EBF1FA",
@@ -493,44 +490,36 @@ export default function PublicReportFormPage() {
                 onChange={(e) => setIsConfirmed(e.target.checked)}
                 style={{ width: "18px", height: "18px", accentColor: "#2578F4", cursor: "pointer" }}
               />
-              <span>Apakah data yang Anda masukkan sudah benar? (Konfirmasi kebenaran identitas & foto SPPD)</span>
+              <span>Konfirmasi: Apakah data yang Anda masukkan sudah benar?</span>
             </label>
 
-            <button type="submit" disabled={submitting} className="btn-primary">
-              <Send size={16} />
-              <span>{submitting ? progressStep || "Mengirim..." : "Kirim Laporan PKL"}</span>
-            </button>
-          </div>
-
-          {successData && (
-            <div
-              style={{
-                marginTop: "14px",
-                background: "#E7F9F0",
-                border: "1px solid #9AE6C0",
-                borderRadius: "16px",
-                padding: "14px 18px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: "10px",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <CheckCircle2 size={24} color="#0F9D58" style={{ flexShrink: 0 }} />
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: "14.5px", color: "#0B5D36" }}>
-                    Data Laporan Berhasil Terkirim!
-                  </div>
-                  <div style={{ fontSize: "12.5px", color: "#0E7444", marginTop: "2px" }}>
-                    No. Laporan: <strong>{successData.reportId}</strong> • Dikirim: {successData.waktuKirim}
-                  </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+              {successData && (
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    background: "#E7F9F0",
+                    border: "1px solid #9AE6C0",
+                    borderRadius: "9999px",
+                    padding: "8px 14px",
+                    color: "#0B5D36",
+                    fontSize: "12.5px",
+                    fontWeight: 800,
+                  }}
+                >
+                  <CheckCircle2 size={16} color="#0F9D58" />
+                  <span>Terkirim ({successData.reportId} • {successData.waktuKirim})</span>
                 </div>
-              </div>
-              <span className="badge-turquoise">Sukses Terkirim</span>
+              )}
+
+              <button type="submit" disabled={submitting} className="btn-primary">
+                <Send size={16} />
+                <span>{submitting ? progressStep || "Mengirim..." : "Kirim Laporan PKL"}</span>
+              </button>
             </div>
-          )}
+          </div>
         </div>
       </form>
 
