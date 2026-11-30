@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { UploadCloud, CheckCircle2, AlertCircle, RefreshCw, Send, ImagePlus, Clock, Sparkles } from "lucide-react";
 import AppShell from "@/components/AppShell";
+import PerTempatPklStatus from "@/components/PerTempatPklStatus";
 import { MASTER_PEMBIMBING, ALL_TEMPAT_PKL } from "@/data/masterPkl";
 
 const MAX_MB = 10;
@@ -31,6 +32,7 @@ export default function PublicReportFormPage() {
   const [progressStep, setProgressStep] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [successData, setSuccessData] = useState(null);
+  const [statusRefreshKey, setStatusRefreshKey] = useState(0);
 
   const namaGuruFinal =
     selectedGuruOption === "__MANUAL__" ? namaGuruManual : selectedGuruOption;
@@ -164,6 +166,7 @@ export default function PublicReportFormPage() {
       if (!finRes.ok) throw new Error(finJson.error || "Gagal menyimpan ke Google Sheets.");
 
       setSuccessData(finJson);
+      setStatusRefreshKey((k) => k + 1);
       setSelectedGuruOption("");
       setNamaGuruManual("");
       setSelectedTempatOption("");
@@ -389,7 +392,7 @@ export default function PublicReportFormPage() {
                 <div key={slot} className="upload-card">
                   <span className="clip-badge">BULAN {bulanLabel.toUpperCase()}</span>
                   <div style={{ fontWeight: 800, fontSize: "14px", marginBottom: "10px", color: "#17213E" }}>
-                    SPPD Bulan {bulanLabel} *
+                    Dokumentasi Kegiatan - SPPD Bulan {bulanLabel} *
                   </div>
                   <div className="preview-box">
                     {previews[slot] ? (
@@ -397,7 +400,7 @@ export default function PublicReportFormPage() {
                     ) : (
                       <div style={{ color: "#4A5A82", fontSize: "12.5px", padding: "12px" }}>
                         <ImagePlus size={28} style={{ margin: "0 auto 6px", color: "#2578F4" }} />
-                        Belum ada foto SPPD {bulanLabel}
+                        Belum ada foto Dokumentasi Kegiatan - SPPD Bulan {bulanLabel}
                       </div>
                     )}
                   </div>
@@ -461,6 +464,8 @@ export default function PublicReportFormPage() {
           </button>
         </div>
       </form>
+
+      <PerTempatPklStatus refreshTrigger={statusRefreshKey} />
     </AppShell>
   );
 }

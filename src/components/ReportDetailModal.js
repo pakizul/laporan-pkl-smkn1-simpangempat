@@ -7,9 +7,9 @@ export default function ReportDetailModal({ report, onClose }) {
   if (!report) return null;
 
   const photos = [
-    { label: "SPPD Bulan September", id: report.sppd1Id, url: report.sppd1Url },
-    { label: "SPPD Bulan Oktober", id: report.sppd2Id, url: report.sppd2Url },
-    { label: "SPPD Bulan November", id: report.sppd3Id, url: report.sppd3Url },
+    { label: "Dokumentasi Kegiatan - SPPD Bulan September", id: report.sppd1Id, url: report.sppd1Url },
+    { label: "Dokumentasi Kegiatan - SPPD Bulan Oktober", id: report.sppd2Id, url: report.sppd2Url },
+    { label: "Dokumentasi Kegiatan - SPPD Bulan November", id: report.sppd3Id, url: report.sppd3Url },
   ];
 
   return (

@@ -59,9 +59,9 @@ export default function CetakLampiranPage() {
   }
 
   const photos = [
-    { num: 1, label: "SPPD Bulan September", id: report.sppd1Id },
-    { num: 2, label: "SPPD Bulan Oktober", id: report.sppd2Id },
-    { num: 3, label: "SPPD Bulan November", id: report.sppd3Id },
+    { num: 1, label: "Dokumentasi Kegiatan - SPPD Bulan September", id: report.sppd1Id },
+    { num: 2, label: "Dokumentasi Kegiatan - SPPD Bulan Oktober", id: report.sppd2Id },
+    { num: 3, label: "Dokumentasi Kegiatan - SPPD Bulan November", id: report.sppd3Id },
   ];
 
   return (
