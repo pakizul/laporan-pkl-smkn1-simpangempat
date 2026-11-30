@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { UploadCloud, CheckCircle2, AlertCircle, RefreshCw, Send, ImagePlus, Clock, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { UploadCloud, CheckCircle2, AlertCircle, Send, ImagePlus, Clock, Sparkles } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PerTempatPklStatus from "@/components/PerTempatPklStatus";
 import { MASTER_PEMBIMBING, ALL_TEMPAT_PKL } from "@/data/masterPkl";
@@ -15,6 +15,81 @@ const SPPD_MONTHS = {
   3: "November",
 };
 
+async function preparePhotoForUpload(file) {
+  // Kompres SEMUA foto yang dipilih (berapapun ukurannya) agar ukuran file lebih kecil
+  // dan lebih ringan saat dikirim ke Google Drive / Apps Script
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      try {
+        const maxDim = 1600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // Iterasi kualitas agar hasil kompres selalu lebih kecil dari ukuran aslinya
+        const qualities = [0.76, 0.65, 0.55];
+        const tryQuality = (idx) => {
+          const q = qualities[idx];
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                URL.revokeObjectURL(objectUrl);
+                resolve(file);
+                return;
+              }
+              if (blob.size < file.size || idx === qualities.length - 1) {
+                URL.revokeObjectURL(objectUrl);
+                if (blob.size >= file.size) {
+                  resolve(file);
+                  return;
+                }
+                const cleanBase = file.name.replace(/\.[^.]+$/, "");
+                const compressedFile = new File([blob], `${cleanBase}-kompres.jpg`, {
+                  type: "image/jpeg",
+                  lastModified: Date.now(),
+                });
+                resolve(compressedFile);
+                return;
+              }
+              tryQuality(idx + 1);
+            },
+            "image/jpeg",
+            q
+          );
+        };
+
+        tryQuality(0);
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+
+    img.src = objectUrl;
+  });
+}
+
 export default function PublicReportFormPage() {
   const [selectedGuruOption, setSelectedGuruOption] = useState("");
   const [namaGuruManual, setNamaGuruManual] = useState("");
@@ -25,8 +100,7 @@ export default function PublicReportFormPage() {
   const [files, setFiles] = useState({ 1: null, 2: null, 3: null });
   const [previews, setPreviews] = useState({ 1: "", 2: "", 3: "" });
 
-  const [captcha, setCaptcha] = useState({ question: "Memuat...", token: "" });
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [isConfirmed, setIsConfirmed] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [progressStep, setProgressStep] = useState("");
@@ -38,21 +112,6 @@ export default function PublicReportFormPage() {
     selectedGuruOption === "__MANUAL__" ? namaGuruManual : selectedGuruOption;
   const tempatPklFinal =
     selectedTempatOption === "__MANUAL__" ? tempatPklManual : selectedTempatOption;
-
-  async function loadCaptcha() {
-    try {
-      const res = await fetch("/api/captcha");
-      const data = await res.json();
-      setCaptcha(data);
-      setCaptchaAnswer("");
-    } catch {
-      setCaptcha({ question: "3 + 4 = ?", token: "" });
-    }
-  }
-
-  useEffect(() => {
-    loadCaptcha();
-  }, []);
 
   const matchedGuru = MASTER_PEMBIMBING.find(
     (g) => g.nama.toLowerCase() === namaGuruFinal.trim().toLowerCase()
@@ -75,6 +134,7 @@ export default function PublicReportFormPage() {
 
   function handleFileChange(slot, e) {
     setErrorMsg("");
+    setSuccessData(null);
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -109,8 +169,8 @@ export default function PublicReportFormPage() {
       );
       return;
     }
-    if (!captchaAnswer.trim()) {
-      setErrorMsg("Harap isi jawaban verifikasi keamanan terlebih dahulu.");
+    if (!isConfirmed) {
+      setErrorMsg("Harap centang konfirmasi bahwa data dan foto yang Anda masukkan sudah benar.");
       return;
     }
 
@@ -125,8 +185,6 @@ export default function PublicReportFormPage() {
         body: JSON.stringify({
           namaGuru: namaGuruFinal.trim(),
           tempatPkl: tempatPklFinal.trim(),
-          captchaToken: captcha.token,
-          captchaAnswer: Number(captchaAnswer),
         }),
       });
       const initJson = await initRes.json();
@@ -136,11 +194,12 @@ export default function PublicReportFormPage() {
       const proofs = [];
       for (const slot of [1, 2, 3]) {
         const bulanLabel = SPPD_MONTHS[slot];
-        setProgressStep(`${slot + 1}/5 Mengunggah foto SPPD Bulan ${bulanLabel} ke Google Drive...`);
+        setProgressStep(`${slot + 1}/5 Menyiapkan & mengunggah SPPD Bulan ${bulanLabel}...`);
+        const readyFile = await preparePhotoForUpload(files[slot]);
         const fd = new FormData();
         fd.append("uploadSessionToken", sessionToken);
         fd.append("slot", String(slot));
-        fd.append("file", files[slot]);
+        fd.append("file", readyFile);
 
         const upRes = await fetch("/api/reports/upload-photo", {
           method: "POST",
@@ -173,7 +232,7 @@ export default function PublicReportFormPage() {
       setTempatPklManual("");
       setFiles({ 1: null, 2: null, 3: null });
       setPreviews({ 1: "", 2: "", 3: "" });
-      loadCaptcha();
+      setIsConfirmed(false);
     } catch (err) {
       if (sessionToken) {
         await fetch("/api/reports/finalize", {
@@ -183,7 +242,6 @@ export default function PublicReportFormPage() {
         }).catch(() => {});
       }
       setErrorMsg(err.message || "Terjadi kesalahan saat mengirim laporan.");
-      loadCaptcha();
     } finally {
       setSubmitting(false);
       setProgressStep("");
@@ -205,7 +263,7 @@ export default function PublicReportFormPage() {
             &ldquo;Langkah kecil pembimbingan di dunia industri hari ini adalah jembatan besar menuju masa depan gemilang siswa kita.&rdquo;
           </blockquote>
           <p style={{ color: "#44547D", fontSize: "13.5px", margin: 0 }}>
-            Lengkapi identitas pembimbing & lokasi PKL, lalu unggah foto dokumentasi <strong>SPPD Bulan September, Oktober, dan November</strong> (maksimal {MAX_MB} MB per foto).
+            Lengkapi identitas pembimbing & lokasi PKL, lalu unggah foto dokumentasi <strong>SPPD Bulan September, Oktober, dan November</strong> (maksimal {MAX_MB} MB per foto). Semua foto akan otomatis dikompres lebih kecil saat dikirim agar lebih cepat dan ringan.
           </p>
         </div>
 
@@ -248,36 +306,6 @@ export default function PublicReportFormPage() {
           <strong>5 Desember</strong>. Petugas yang belum mengumpulkan laporan melewati tanggal 5 Desember akan tercatat otomatis pada sistem monitoring admin.
         </div>
       </div>
-
-      {successData && (
-        <div
-          style={{
-            background: "#E7F9F0",
-            border: "1px solid #9AE6C0",
-            borderRadius: "20px",
-            padding: "20px 24px",
-            marginBottom: "24px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-            <CheckCircle2 size={30} color="#0F9D58" />
-            <div>
-              <div style={{ fontWeight: 800, fontSize: "16px", color: "#0B5D36" }}>
-                Laporan Berhasil Dikirim!
-              </div>
-              <div style={{ fontSize: "13.5px", color: "#0E7444", marginTop: "2px" }}>
-                Nomor Laporan: <strong>{successData.reportId}</strong> • Waktu: {successData.waktuKirim}
-              </div>
-            </div>
-          </div>
-          <span className="badge-turquoise">Tersimpan di Drive & Sheets</span>
-        </div>
-      )}
 
       {errorMsg && (
         <div
@@ -396,7 +424,7 @@ export default function PublicReportFormPage() {
                   </div>
                   <div className="preview-box">
                     {previews[slot] ? (
-                      <img src={previews[slot]} alt={`Preview SPPD Bulan ${bulanLabel}`} />
+                      <img src={previews[slot]} alt={`Preview Dokumentasi Kegiatan - SPPD Bulan ${bulanLabel}`} />
                     ) : (
                       <div style={{ color: "#4A5A82", fontSize: "12.5px", padding: "12px" }}>
                         <ImagePlus size={28} style={{ margin: "0 auto 6px", color: "#2578F4" }} />
@@ -407,7 +435,7 @@ export default function PublicReportFormPage() {
 
                   <label className="btn-outline" style={{ width: "100%", justifyContent: "center" }}>
                     <UploadCloud size={15} />
-                    <span>{files[slot] ? "Ganti Foto" : `Pilih Foto ${bulanLabel}`}</span>
+                    <span>{files[slot] ? "Ganti Foto" : `Pilih Foto SPPD ${bulanLabel}`}</span>
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -427,41 +455,82 @@ export default function PublicReportFormPage() {
           </div>
         </section>
 
+        {/* Konfirmasi Data + Tombol Kirim + Feedback Terkirim berdekatan */}
         <div
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "16px",
             background: "#EBF1FA",
             padding: "18px 22px",
             borderRadius: "22px",
             border: "1px solid #D5E1F4",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-            <span style={{ fontSize: "13.5px", fontWeight: 700, color: "#17213E" }}>
-              Verifikasi Keamanan: <span className="badge-yellow">{captcha.question}</span>
-            </span>
-            <input
-              type="number"
-              className="input-rounded"
-              style={{ width: "110px", padding: "9px 14px" }}
-              placeholder="Jawaban"
-              value={captchaAnswer}
-              onChange={(e) => setCaptchaAnswer(e.target.value)}
-              required
-            />
-            <button type="button" onClick={loadCaptcha} className="btn-outline" title="Muat ulang soal">
-              <RefreshCw size={14} />
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: "16px",
+            }}
+          >
+            <label
+              htmlFor="confirmDataCheckbox"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                fontSize: "13.5px",
+                fontWeight: 700,
+                color: "#17213E",
+                cursor: "pointer",
+                flex: "1 1 320px",
+              }}
+            >
+              <input
+                id="confirmDataCheckbox"
+                type="checkbox"
+                checked={isConfirmed}
+                onChange={(e) => setIsConfirmed(e.target.checked)}
+                style={{ width: "18px", height: "18px", accentColor: "#2578F4", cursor: "pointer" }}
+              />
+              <span>Apakah data yang Anda masukkan sudah benar? (Konfirmasi kebenaran identitas & foto SPPD)</span>
+            </label>
+
+            <button type="submit" disabled={submitting} className="btn-primary">
+              <Send size={16} />
+              <span>{submitting ? progressStep || "Mengirim..." : "Kirim Laporan PKL"}</span>
             </button>
           </div>
 
-          <button type="submit" disabled={submitting} className="btn-primary">
-            <Send size={16} />
-            <span>{submitting ? progressStep || "Mengirim..." : "Kirim Laporan PKL"}</span>
-          </button>
+          {successData && (
+            <div
+              style={{
+                marginTop: "14px",
+                background: "#E7F9F0",
+                border: "1px solid #9AE6C0",
+                borderRadius: "16px",
+                padding: "14px 18px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: "10px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <CheckCircle2 size={24} color="#0F9D58" style={{ flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: "14.5px", color: "#0B5D36" }}>
+                    Data Laporan Berhasil Terkirim!
+                  </div>
+                  <div style={{ fontSize: "12.5px", color: "#0E7444", marginTop: "2px" }}>
+                    No. Laporan: <strong>{successData.reportId}</strong> • Dikirim: {successData.waktuKirim}
+                  </div>
+                </div>
+              </div>
+              <span className="badge-turquoise">Sukses Terkirim</span>
+            </div>
+          )}
         </div>
       </form>
 

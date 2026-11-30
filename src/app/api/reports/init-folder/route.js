@@ -1,15 +1,18 @@
 import { NextResponse } from "next/server";
-import { verifySignedPayload, signPayload } from "@/lib/auth";
+import { signPayload } from "@/lib/auth";
+import { createReportFolder, generateNextReportId } from "@/lib/google";
 import { checkRateLimit } from "@/lib/rateLimit";
-import { generateNextReportId, createReportFolder } from "@/lib/google";
 
 export async function POST(request) {
   try {
-    const ip = request.headers.get("x-forwarded-for") || "unknown";
-    const rl = checkRateLimit(`init:${ip}`, 12, 10 * 60 * 1000);
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+    const rl = checkRateLimit(ip);
     if (!rl.allowed) {
       return NextResponse.json(
-        { error: "Terlalu banyak permintaan. Silakan coba beberapa menit lagi." },
+        { error: "Terlalu banyak percobaan pengiriman. Silakan coba lagi beberapa saat." },
         { status: 429 }
       );
     }
@@ -17,31 +20,21 @@ export async function POST(request) {
     const body = await request.json();
     const namaGuru = String(body.namaGuru || "").trim();
     const tempatPkl = String(body.tempatPkl || "").trim();
-    const captchaToken = body.captchaToken;
-    const captchaAnswer = Number(body.captchaAnswer);
 
-    if (!namaGuru || namaGuru.length < 3 || !tempatPkl || tempatPkl.length < 2) {
+    if (!namaGuru || !tempatPkl) {
       return NextResponse.json(
-        { error: "Nama guru pembimbing dan tempat PKL wajib diisi dengan lengkap." },
-        { status: 400 }
-      );
-    }
-
-    const captchaData = verifySignedPayload(captchaToken);
-    if (!captchaData || captchaData.answer !== captchaAnswer) {
-      return NextResponse.json(
-        { error: "Jawaban verifikasi CAPTCHA salah atau sudah kedaluwarsa." },
+        { error: "Nama Guru Pembimbing dan Tempat PKL / Industri wajib diisi." },
         { status: 400 }
       );
     }
 
     const reportId = await generateNextReportId();
-    const { folderId, folderUrl } = await createReportFolder(reportId);
+    const folder = await createReportFolder(reportId);
 
     const uploadSessionToken = signPayload({
       reportId,
-      folderId,
-      folderUrl,
+      folderId: folder.folderId,
+      folderUrl: folder.folderUrl,
       namaGuru,
       tempatPkl,
       exp: Date.now() + 20 * 60 * 1000,
@@ -49,14 +42,14 @@ export async function POST(request) {
 
     return NextResponse.json({
       reportId,
-      folderId,
-      folderUrl,
+      folderId: folder.folderId,
+      folderUrl: folder.folderUrl,
       uploadSessionToken,
     });
   } catch (err) {
     console.error("init-folder error:", err);
     return NextResponse.json(
-      { error: err.message || "Gagal menyiapkan folder laporan di Google Drive." },
+      { error: err.message || "Gagal menginisialisasi folder laporan di Google Drive." },
       { status: 500 }
     );
   }
