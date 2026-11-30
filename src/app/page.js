@@ -1,0 +1,412 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { UploadCloud, CheckCircle2, AlertCircle, RefreshCw, Send, ImagePlus, Clock } from "lucide-react";
+import AppShell from "@/components/AppShell";
+import { MASTER_PEMBIMBING, ALL_TEMPAT_PKL } from "@/data/masterPkl";
+
+const MAX_MB = 10;
+const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+export default function PublicReportFormPage() {
+  const [selectedGuruOption, setSelectedGuruOption] = useState("");
+  const [namaGuruManual, setNamaGuruManual] = useState("");
+
+  const [selectedTempatOption, setSelectedTempatOption] = useState("");
+  const [tempatPklManual, setTempatPklManual] = useState("");
+
+  const [files, setFiles] = useState({ 1: null, 2: null, 3: null });
+  const [previews, setPreviews] = useState({ 1: "", 2: "", 3: "" });
+
+  const [captcha, setCaptcha] = useState({ question: "Memuat...", token: "" });
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+  const [progressStep, setProgressStep] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+  const [successData, setSuccessData] = useState(null);
+
+  const namaGuruFinal =
+    selectedGuruOption === "__MANUAL__" ? namaGuruManual : selectedGuruOption;
+  const tempatPklFinal =
+    selectedTempatOption === "__MANUAL__" ? tempatPklManual : selectedTempatOption;
+
+  async function loadCaptcha() {
+    try {
+      const res = await fetch("/api/captcha");
+      const data = await res.json();
+      setCaptcha(data);
+      setCaptchaAnswer("");
+    } catch {
+      setCaptcha({ question: "3 + 4 = ?", token: "" });
+    }
+  }
+
+  useEffect(() => {
+    loadCaptcha();
+  }, []);
+
+  const matchedGuru = MASTER_PEMBIMBING.find(
+    (g) => g.nama.toLowerCase() === namaGuruFinal.trim().toLowerCase()
+  );
+  const suggestedTempat = matchedGuru ? matchedGuru.tempat : ALL_TEMPAT_PKL;
+
+  function handleGuruSelectChange(val) {
+    setSelectedGuruOption(val);
+    if (val && val !== "__MANUAL__") {
+      const guruObj = MASTER_PEMBIMBING.find((g) => g.nama === val);
+      if (guruObj && guruObj.tempat.length === 1) {
+        setSelectedTempatOption(guruObj.tempat[0]);
+        setTempatPklManual("");
+      } else {
+        setSelectedTempatOption("");
+        setTempatPklManual("");
+      }
+    }
+  }
+
+  function handleFileChange(slot, e) {
+    setErrorMsg("");
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setErrorMsg(`Foto SPPD ${slot} harus berformat JPG/JPEG, PNG, atau WEBP.`);
+      return;
+    }
+    if (file.size > MAX_MB * 1024 * 1024) {
+      setErrorMsg(`Ukuran foto SPPD ${slot} melebihi batas maksimal ${MAX_MB} MB.`);
+      return;
+    }
+
+    if (previews[slot]) URL.revokeObjectURL(previews[slot]);
+    setFiles((prev) => ({ ...prev, [slot]: file }));
+    setPreviews((prev) => ({ ...prev, [slot]: URL.createObjectURL(file) }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setErrorMsg("");
+    setSuccessData(null);
+
+    if (!namaGuruFinal.trim() || !tempatPklFinal.trim()) {
+      setErrorMsg("Harap pilih atau isi Nama Guru Pembimbing dan Tempat PKL / Industri.");
+      return;
+    }
+    if (!files[1] || !files[2] || !files[3]) {
+      setErrorMsg("Ketiga foto dokumentasi (SPPD 1, SPPD 2, dan SPPD 3) wajib diunggah.");
+      return;
+    }
+    if (!captchaAnswer.trim()) {
+      setErrorMsg("Harap isi jawaban verifikasi keamanan terlebih dahulu.");
+      return;
+    }
+
+    setSubmitting(true);
+    let sessionToken = "";
+
+    try {
+      setProgressStep("1/5 Membuat folder laporan di Google Drive...");
+      const initRes = await fetch("/api/reports/init-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          namaGuru: namaGuruFinal.trim(),
+          tempatPkl: tempatPklFinal.trim(),
+          captchaToken: captcha.token,
+          captchaAnswer: Number(captchaAnswer),
+        }),
+      });
+      const initJson = await initRes.json();
+      if (!initRes.ok) throw new Error(initJson.error || "Gagal membuat folder laporan.");
+      sessionToken = initJson.uploadSessionToken;
+
+      const proofs = [];
+      for (const slot of [1, 2, 3]) {
+        setProgressStep(`${slot + 1}/5 Mengunggah foto SPPD ${slot} ke Google Drive...`);
+        const fd = new FormData();
+        fd.append("uploadSessionToken", sessionToken);
+        fd.append("slot", String(slot));
+        fd.append("file", files[slot]);
+
+        const upRes = await fetch("/api/reports/upload-photo", {
+          method: "POST",
+          body: fd,
+        });
+        const upJson = await upRes.json();
+        if (!upRes.ok) throw new Error(upJson.error || `Gagal mengunggah foto SPPD ${slot}.`);
+        proofs.push(upJson.proofToken);
+      }
+
+      setProgressStep("5/5 Menyimpan data laporan ke Google Sheets...");
+      const finRes = await fetch("/api/reports/finalize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uploadSessionToken: sessionToken,
+          proofs,
+        }),
+      });
+      const finJson = await finRes.json();
+      if (!finRes.ok) throw new Error(finJson.error || "Gagal menyimpan ke Google Sheets.");
+
+      setSuccessData(finJson);
+      setSelectedGuruOption("");
+      setNamaGuruManual("");
+      setSelectedTempatOption("");
+      setTempatPklManual("");
+      setFiles({ 1: null, 2: null, 3: null });
+      setPreviews({ 1: "", 2: "", 3: "" });
+      loadCaptcha();
+    } catch (err) {
+      if (sessionToken) {
+        await fetch("/api/reports/finalize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ uploadSessionToken: sessionToken, rollback: true }),
+        }).catch(() => {});
+      }
+      setErrorMsg(err.message || "Terjadi kesalahan saat mengirim laporan.");
+      loadCaptcha();
+    } finally {
+      setSubmitting(false);
+      setProgressStep("");
+    }
+  }
+
+  return (
+    <AppShell isAdmin={false}>
+      <div style={{ marginBottom: "20px" }}>
+        <h1 style={{ fontSize: "26px", fontWeight: 800 }}>Form Laporan Kegiatan PKL</h1>
+        <p style={{ color: "#5A6587", fontSize: "14px", marginTop: "4px" }}>
+          Pilih nama guru pembimbing & tempat PKL, lalu unggah 3 foto dokumentasi SPPD (maksimal {MAX_MB} MB per foto).
+        </p>
+      </div>
+
+      <div
+        style={{
+          background: "#FFF9E2",
+          border: "1px solid #F5D96B",
+          borderRadius: "16px",
+          padding: "13px 18px",
+          marginBottom: "22px",
+          display: "flex",
+          alignItems: "center",
+          gap: "12px",
+          color: "#222B50",
+          fontSize: "13.5px",
+        }}
+      >
+        <Clock size={19} color="#9A7400" style={{ flexShrink: 0 }} />
+        <div>
+          <strong>Ketentuan Batas Waktu:</strong> Pengumpulan laporan kegiatan PKL paling lambat tanggal{" "}
+          <strong>5 Desember</strong>. Petugas yang belum mengumpulkan laporan melewati tanggal 5 Desember akan tercatat otomatis pada sistem monitoring admin.
+        </div>
+      </div>
+
+      {successData && (
+        <div
+          style={{
+            background: "#ECFDF5",
+            border: "1px solid #A7F3D0",
+            borderRadius: "20px",
+            padding: "20px 24px",
+            marginBottom: "24px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "12px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <CheckCircle2 size={30} color="#0F9D58" />
+            <div>
+              <div style={{ fontWeight: 800, fontSize: "16px", color: "#065F46" }}>
+                Laporan Berhasil Dikirim!
+              </div>
+              <div style={{ fontSize: "13.5px", color: "#047857", marginTop: "2px" }}>
+                Nomor Laporan: <strong>{successData.reportId}</strong> • Waktu: {successData.waktuKirim}
+              </div>
+            </div>
+          </div>
+          <span className="badge-turquoise">Tersimpan di Drive & Sheets</span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div
+          style={{
+            background: "#FEF2F2",
+            border: "1px solid #FECACA",
+            borderRadius: "16px",
+            padding: "14px 18px",
+            marginBottom: "20px",
+            color: "#B91C1C",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            fontSize: "13.5px",
+            fontWeight: 600,
+          }}
+        >
+          <AlertCircle size={18} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
+        <section className="form-section">
+          <span className="section-tag">BAGIAN 01</span>
+          <h2 style={{ fontSize: "17px", marginBottom: "16px" }}>Identitas Pembimbing & Lokasi Industri</h2>
+
+          <div className="form-grid-2">
+            <div className="input-group">
+              <label htmlFor="namaGuruSelect">Nama Guru Pembimbing *</label>
+              <select
+                id="namaGuruSelect"
+                className="input-rounded"
+                value={selectedGuruOption}
+                onChange={(e) => handleGuruSelectChange(e.target.value)}
+                required
+              >
+                <option value="">-- Pilih Nama Guru Pembimbing --</option>
+                {MASTER_PEMBIMBING.map((g) => (
+                  <option key={g.nama} value={g.nama}>
+                    {g.nama} ({g.jurusan})
+                  </option>
+                ))}
+                <option value="__MANUAL__">Lainnya (Ketik Nama Manual)...</option>
+              </select>
+
+              {selectedGuruOption === "__MANUAL__" && (
+                <input
+                  type="text"
+                  className="input-rounded"
+                  style={{ marginTop: "10px" }}
+                  placeholder="Ketik nama lengkap guru pembimbing..."
+                  value={namaGuruManual}
+                  onChange={(e) => setNamaGuruManual(e.target.value)}
+                  required
+                />
+              )}
+            </div>
+
+            <div className="input-group">
+              <label htmlFor="tempatPklSelect">Tempat PKL / Industri *</label>
+              <select
+                id="tempatPklSelect"
+                className="input-rounded"
+                value={selectedTempatOption}
+                onChange={(e) => setSelectedTempatOption(e.target.value)}
+                required
+              >
+                <option value="">-- Pilih Tempat PKL / Industri --</option>
+                {suggestedTempat.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+                <option value="__MANUAL__">Lainnya (Ketik Nama Tempat Manual)...</option>
+              </select>
+
+              {selectedTempatOption === "__MANUAL__" && (
+                <input
+                  type="text"
+                  className="input-rounded"
+                  style={{ marginTop: "10px" }}
+                  placeholder="Ketik nama perusahaan / instansi / bengkel..."
+                  value={tempatPklManual}
+                  onChange={(e) => setTempatPklManual(e.target.value)}
+                  required
+                />
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="form-section">
+          <span className="section-tag">BAGIAN 02</span>
+          <h2 style={{ fontSize: "17px", marginBottom: "6px" }}>Dokumentasi Kegiatan SPPD (Wajib 3 Foto)</h2>
+          <p style={{ fontSize: "13px", color: "#5A6587", marginBottom: "16px" }}>
+            Format: JPG, JPEG, PNG, atau WEBP • Ukuran maksimal {MAX_MB} MB per foto.
+          </p>
+
+          <div className="upload-grid-3">
+            {[1, 2, 3].map((slot) => (
+              <div key={slot} className="upload-card">
+                <div style={{ fontWeight: 700, fontSize: "14px", marginBottom: "10px" }}>
+                  Dokumentasi SPPD {slot} *
+                </div>
+                <div className="preview-box">
+                  {previews[slot] ? (
+                    <img src={previews[slot]} alt={`Preview SPPD ${slot}`} />
+                  ) : (
+                    <div style={{ color: "#5A6587", fontSize: "12.5px", padding: "12px" }}>
+                      <ImagePlus size={28} style={{ margin: "0 auto 6px", color: "#209F9D" }} />
+                      Belum ada foto dipilih
+                    </div>
+                  )}
+                </div>
+
+                <label className="btn-outline" style={{ width: "100%", justifyContent: "center" }}>
+                  <UploadCloud size={15} />
+                  <span>{files[slot] ? "Ganti Foto" : `Pilih Foto SPPD ${slot}`}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => handleFileChange(slot, e)}
+                    style={{ display: "none" }}
+                  />
+                </label>
+
+                {files[slot] && (
+                  <div style={{ fontSize: "11.5px", color: "#5A6587", marginTop: "8px" }}>
+                    {files[slot].name} ({(files[slot].size / 1024 / 1024).toFixed(2)} MB)
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "16px",
+            background: "#F8FAFC",
+            padding: "18px 22px",
+            borderRadius: "20px",
+            border: "1px solid #E6EEF4",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+            <span style={{ fontSize: "13.5px", fontWeight: 700 }}>
+              Verifikasi Keamanan: <span className="badge-yellow">{captcha.question}</span>
+            </span>
+            <input
+              type="number"
+              className="input-rounded"
+              style={{ width: "110px", padding: "9px 14px" }}
+              placeholder="Jawaban"
+              value={captchaAnswer}
+              onChange={(e) => setCaptchaAnswer(e.target.value)}
+              required
+            />
+            <button type="button" onClick={loadCaptcha} className="btn-outline" title="Muat ulang soal">
+              <RefreshCw size={14} />
+            </button>
+          </div>
+
+          <button type="submit" disabled={submitting} className="btn-primary">
+            <Send size={16} />
+            <span>{submitting ? progressStep || "Mengirim..." : "Kirim Laporan PKL"}</span>
+          </button>
+        </div>
+      </form>
+    </AppShell>
+  );
+}
