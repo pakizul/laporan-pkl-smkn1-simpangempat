@@ -2,158 +2,96 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  LayoutDashboard,
-  FilePlus2,
-  FolderKanban,
-  Users,
-  Settings,
-  LogOut,
-  ShieldCheck,
-  Search,
-} from "lucide-react";
+import { ClipboardList, LayoutDashboard, FolderKanban, Users, LogOut, LogIn } from "lucide-react";
 import SchoolLogosFooter from "./SchoolLogosFooter";
 
-export default function AppShell({
-  children,
-  isAdmin = false,
-  searchValue = "",
-  onSearchChange = null,
-  searchPlaceholder = "Cari nama guru atau tempat PKL...",
-}) {
+export default function AppShell({ children, isAdmin = false }) {
   const pathname = usePathname();
   const router = useRouter();
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
-    router.refresh();
   }
 
   return (
-    <div className="app-frame">
-      <aside className="sidebar">
-        <div>
-          <div className="brand-box">
+    <div className="canvas-outer">
+      <div className="canvas-top-meta">
+        <span>#laporan-pkl • #smkn1-simpangempat</span>
+        <span>TP 2026/2027 • TKR • TKJ • DKV</span>
+      </div>
+
+      <div className="canvas-window">
+        <header className="top-pill-nav no-print">
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <img
               src="/logos/logo-smkn1-simpangempat.png"
               alt="Logo SMKN 1 Simpang Empat"
-              className="brand-logo"
+              style={{ width: "36px", height: "36px", objectFit: "contain" }}
             />
             <div>
-              <div className="brand-title">Laporan PKL</div>
-              <div className="brand-sub">SMKN 1 Simpang Empat</div>
+              <div style={{ fontSize: "13.5px", fontWeight: 800, color: "#17213E", lineHeight: 1.1 }}>
+                SMKN 1 Simpang Empat
+              </div>
+              <div style={{ fontSize: "11px", fontWeight: 700, color: "#2578F4" }}>
+                E-Laporan PKL & SPPD
+              </div>
             </div>
           </div>
 
-          <nav className="nav-list">
-            {isAdmin && (
-              <Link
-                href="/admin"
-                className={`nav-item ${pathname === "/admin" ? "active" : ""}`}
-              >
-                <LayoutDashboard size={18} />
-                <span>Dashboard</span>
-              </Link>
-            )}
-
+          <nav className="nav-links-row">
             <Link
               href="/"
-              className={`nav-item ${pathname === "/" ? "active" : ""}`}
+              className={`nav-pill-link ${pathname === "/" ? "active" : ""}`}
             >
-              <FilePlus2 size={18} />
+              <ClipboardList size={15} />
               <span>Form Laporan</span>
             </Link>
 
             {isAdmin && (
               <>
                 <Link
-                  href="/data-laporan"
-                  className={`nav-item ${pathname === "/data-laporan" ? "active" : ""}`}
+                  href="/admin"
+                  className={`nav-pill-link ${pathname === "/admin" ? "active" : ""}`}
                 >
-                  <FolderKanban size={18} />
+                  <LayoutDashboard size={15} />
+                  <span>Dashboard</span>
+                </Link>
+                <Link
+                  href="/data-laporan"
+                  className={`nav-pill-link ${pathname === "/data-laporan" ? "active" : ""}`}
+                >
+                  <FolderKanban size={15} />
                   <span>Data Laporan</span>
                 </Link>
                 <Link
                   href="/pembimbing"
-                  className={`nav-item ${pathname === "/pembimbing" ? "active" : ""}`}
+                  className={`nav-pill-link ${pathname === "/pembimbing" ? "active" : ""}`}
                 >
-                  <Users size={18} />
-                  <span>Guru Pembimbing</span>
+                  <Users size={15} />
+                  <span>Pembimbing</span>
                 </Link>
-                <Link
-                  href="/pengaturan"
-                  className={`nav-item ${pathname === "/pengaturan" ? "active" : ""}`}
-                >
-                  <Settings size={18} />
-                  <span>Pengaturan</span>
-                </Link>
-                <button type="button" onClick={handleLogout} className="nav-item">
-                  <LogOut size={18} />
-                  <span>Logout</span>
-                </button>
               </>
             )}
 
-            {!isAdmin && (
-              <Link
-                href="/admin/login"
-                className={`nav-item ${pathname === "/admin/login" ? "active" : ""}`}
-              >
-                <ShieldCheck size={18} />
+            {isAdmin ? (
+              <button type="button" onClick={handleLogout} className="btn-outline" style={{ padding: "7px 14px", fontSize: "12.5px" }}>
+                <LogOut size={14} />
+                <span>Keluar</span>
+              </button>
+            ) : (
+              <Link href="/admin/login" className="btn-yellow" style={{ padding: "7px 14px", fontSize: "12.5px" }}>
+                <LogIn size={14} />
                 <span>Login Admin</span>
               </Link>
             )}
           </nav>
-        </div>
+        </header>
 
-        <div className="sidebar-card">
-          <div className="sidebar-card-title">Arsip Apps Script</div>
-          <div className="sidebar-card-desc">
-            Setiap laporan otomatis membuat folder ID tersendiri di Google Drive & tercatat di Google Sheets.
-          </div>
-          {isAdmin ? (
-            <Link href="/data-laporan" className="btn-yellow">
-              Lihat Semua Laporan
-            </Link>
-          ) : (
-            <Link href="/admin/login" className="btn-yellow">
-              Panel Admin
-            </Link>
-          )}
-        </div>
-      </aside>
-
-      <main className="main-panel">
-        <div>
-          <header className="topbar">
-            {onSearchChange ? (
-              <div className="search-box">
-                <Search size={17} color="#5A6587" />
-                <input
-                  type="text"
-                  value={searchValue}
-                  onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder={searchPlaceholder}
-                />
-              </div>
-            ) : (
-              <div style={{ fontSize: "13px", color: "#5A6587", fontWeight: 600 }}>
-                Tahun Pelajaran 2026/2027 • TKR • TKJ • DKV
-              </div>
-            )}
-
-            <div className="user-pill">
-              <div className="user-avatar">{isAdmin ? "AD" : "PT"}</div>
-              <span>{isAdmin ? "Administrator PKL" : "Petugas Pembimbing"}</span>
-            </div>
-          </header>
-
-          {children}
-        </div>
+        <main>{children}</main>
 
         <SchoolLogosFooter />
-      </main>
+      </div>
     </div>
   );
 }

@@ -62,6 +62,7 @@ export default function DataLaporanPage() {
     }
   }
 
+  const bulanLabels = ["September", "Oktober", "November"];
   const filtered = reports.filter(
     (r) =>
       r.namaGuru.toLowerCase().includes(searchGuru.toLowerCase()) &&
@@ -123,7 +124,7 @@ export default function DataLaporanPage() {
                       {[r.sppd1Url, r.sppd2Url, r.sppd3Url].map((u, idx) =>
                         u ? (
                           <a key={idx} href={u} target="_blank" rel="noreferrer" className="btn-outline" style={{ padding: "5px 10px", fontSize: "12px" }}>
-                            SPPD {idx + 1} <ExternalLink size={12} />
+                            {bulanLabels[idx]} <ExternalLink size={12} />
                           </a>
                         ) : null
                       )}

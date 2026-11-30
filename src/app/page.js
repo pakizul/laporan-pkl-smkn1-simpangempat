@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UploadCloud, CheckCircle2, AlertCircle, RefreshCw, Send, ImagePlus, Clock } from "lucide-react";
+import { UploadCloud, CheckCircle2, AlertCircle, RefreshCw, Send, ImagePlus, Clock, Sparkles } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { MASTER_PEMBIMBING, ALL_TEMPAT_PKL } from "@/data/masterPkl";
 
 const MAX_MB = 10;
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+const SPPD_MONTHS = {
+  1: "September",
+  2: "Oktober",
+  3: "November",
+};
 
 export default function PublicReportFormPage() {
   const [selectedGuruOption, setSelectedGuruOption] = useState("");
@@ -70,12 +76,14 @@ export default function PublicReportFormPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const bulanLabel = SPPD_MONTHS[slot];
+
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setErrorMsg(`Foto SPPD ${slot} harus berformat JPG/JPEG, PNG, atau WEBP.`);
+      setErrorMsg(`Foto SPPD Bulan ${bulanLabel} harus berformat JPG/JPEG, PNG, atau WEBP.`);
       return;
     }
     if (file.size > MAX_MB * 1024 * 1024) {
-      setErrorMsg(`Ukuran foto SPPD ${slot} melebihi batas maksimal ${MAX_MB} MB.`);
+      setErrorMsg(`Ukuran foto SPPD Bulan ${bulanLabel} melebihi batas maksimal ${MAX_MB} MB.`);
       return;
     }
 
@@ -94,7 +102,9 @@ export default function PublicReportFormPage() {
       return;
     }
     if (!files[1] || !files[2] || !files[3]) {
-      setErrorMsg("Ketiga foto dokumentasi (SPPD 1, SPPD 2, dan SPPD 3) wajib diunggah.");
+      setErrorMsg(
+        "Ketiga foto dokumentasi (SPPD Bulan September, Oktober, dan November) wajib diunggah."
+      );
       return;
     }
     if (!captchaAnswer.trim()) {
@@ -123,7 +133,8 @@ export default function PublicReportFormPage() {
 
       const proofs = [];
       for (const slot of [1, 2, 3]) {
-        setProgressStep(`${slot + 1}/5 Mengunggah foto SPPD ${slot} ke Google Drive...`);
+        const bulanLabel = SPPD_MONTHS[slot];
+        setProgressStep(`${slot + 1}/5 Mengunggah foto SPPD Bulan ${bulanLabel} ke Google Drive...`);
         const fd = new FormData();
         fd.append("uploadSessionToken", sessionToken);
         fd.append("slot", String(slot));
@@ -134,7 +145,9 @@ export default function PublicReportFormPage() {
           body: fd,
         });
         const upJson = await upRes.json();
-        if (!upRes.ok) throw new Error(upJson.error || `Gagal mengunggah foto SPPD ${slot}.`);
+        if (!upRes.ok) {
+          throw new Error(upJson.error || `Gagal mengunggah foto SPPD Bulan ${bulanLabel}.`);
+        }
         proofs.push(upJson.proofToken);
       }
 
@@ -176,28 +189,57 @@ export default function PublicReportFormPage() {
 
   return (
     <AppShell isAdmin={false}>
-      <div style={{ marginBottom: "20px" }}>
-        <h1 style={{ fontSize: "26px", fontWeight: 800 }}>Form Laporan Kegiatan PKL</h1>
-        <p style={{ color: "#5A6587", fontSize: "14px", marginTop: "4px" }}>
-          Pilih nama guru pembimbing & tempat PKL, lalu unggah 3 foto dokumentasi SPPD (maksimal {MAX_MB} MB per foto).
-        </p>
-      </div>
+      <section className="hero-showcase">
+        <div>
+          <span className="hero-quote-chip">
+            <Sparkles size={13} style={{ display: "inline", verticalAlign: "-2px", marginRight: "5px" }} />
+            PORTAL DOKUMENTASI PKL SMKN 1 SIMPANG EMPAT
+          </span>
+          <h1 className="hero-headline">
+            Laporan Kegiatan PKL Guru Pembimbing
+          </h1>
+          <blockquote className="hero-quote-text">
+            &ldquo;Langkah kecil pembimbingan di dunia industri hari ini adalah jembatan besar menuju masa depan gemilang siswa kita.&rdquo;
+          </blockquote>
+          <p style={{ color: "#44547D", fontSize: "13.5px", margin: 0 }}>
+            Lengkapi identitas pembimbing & lokasi PKL, lalu unggah foto dokumentasi <strong>SPPD Bulan September, Oktober, dan November</strong> (maksimal {MAX_MB} MB per foto).
+          </p>
+        </div>
+
+        <div className="hero-visual-panel">
+          <div className="hero-floating-card">
+            <div style={{ fontSize: "11px", color: "#2578F4", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              Periode SPPD Wajib
+            </div>
+            <div style={{ fontSize: "14px", marginTop: "3px" }}>
+              September • Oktober • November
+            </div>
+          </div>
+
+          <div className="hero-floating-card" style={{ marginTop: "12px", background: "#FBFBFD" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#1A2442" }}>
+              <Clock size={16} color="#1D5FD1" />
+              <span>Batas Akhir Pengumpulan: <strong>5 Desember</strong></span>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div
         style={{
-          background: "#FFF9E2",
-          border: "1px solid #F5D96B",
-          borderRadius: "16px",
+          background: "#FFF6CC",
+          border: "1.5px solid #F2CE49",
+          borderRadius: "20px",
           padding: "13px 18px",
           marginBottom: "22px",
           display: "flex",
           alignItems: "center",
           gap: "12px",
-          color: "#222B50",
+          color: "#1D2847",
           fontSize: "13.5px",
         }}
       >
-        <Clock size={19} color="#9A7400" style={{ flexShrink: 0 }} />
+        <Clock size={19} color="#9E7600" style={{ flexShrink: 0 }} />
         <div>
           <strong>Ketentuan Batas Waktu:</strong> Pengumpulan laporan kegiatan PKL paling lambat tanggal{" "}
           <strong>5 Desember</strong>. Petugas yang belum mengumpulkan laporan melewati tanggal 5 Desember akan tercatat otomatis pada sistem monitoring admin.
@@ -207,8 +249,8 @@ export default function PublicReportFormPage() {
       {successData && (
         <div
           style={{
-            background: "#ECFDF5",
-            border: "1px solid #A7F3D0",
+            background: "#E7F9F0",
+            border: "1px solid #9AE6C0",
             borderRadius: "20px",
             padding: "20px 24px",
             marginBottom: "24px",
@@ -222,10 +264,10 @@ export default function PublicReportFormPage() {
           <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
             <CheckCircle2 size={30} color="#0F9D58" />
             <div>
-              <div style={{ fontWeight: 800, fontSize: "16px", color: "#065F46" }}>
+              <div style={{ fontWeight: 800, fontSize: "16px", color: "#0B5D36" }}>
                 Laporan Berhasil Dikirim!
               </div>
-              <div style={{ fontSize: "13.5px", color: "#047857", marginTop: "2px" }}>
+              <div style={{ fontSize: "13.5px", color: "#0E7444", marginTop: "2px" }}>
                 Nomor Laporan: <strong>{successData.reportId}</strong> • Waktu: {successData.waktuKirim}
               </div>
             </div>
@@ -237,12 +279,12 @@ export default function PublicReportFormPage() {
       {errorMsg && (
         <div
           style={{
-            background: "#FEF2F2",
-            border: "1px solid #FECACA",
-            borderRadius: "16px",
+            background: "#FFF0F0",
+            border: "1px solid #FBC4C4",
+            borderRadius: "18px",
             padding: "14px 18px",
             marginBottom: "20px",
-            color: "#B91C1C",
+            color: "#B42318",
             display: "flex",
             alignItems: "center",
             gap: "10px",
@@ -258,7 +300,9 @@ export default function PublicReportFormPage() {
       <form onSubmit={handleSubmit}>
         <section className="form-section">
           <span className="section-tag">BAGIAN 01</span>
-          <h2 style={{ fontSize: "17px", marginBottom: "16px" }}>Identitas Pembimbing & Lokasi Industri</h2>
+          <h2 style={{ fontSize: "17px", marginBottom: "16px", color: "#17213E" }}>
+            Identitas Pembimbing & Lokasi Industri
+          </h2>
 
           <div className="form-grid-2">
             <div className="input-group">
@@ -325,48 +369,58 @@ export default function PublicReportFormPage() {
           </div>
         </section>
 
-        <section className="form-section">
-          <span className="section-tag">BAGIAN 02</span>
-          <h2 style={{ fontSize: "17px", marginBottom: "6px" }}>Dokumentasi Kegiatan SPPD (Wajib 3 Foto)</h2>
-          <p style={{ fontSize: "13px", color: "#5A6587", marginBottom: "16px" }}>
-            Format: JPG, JPEG, PNG, atau WEBP • Ukuran maksimal {MAX_MB} MB per foto.
-          </p>
+        <section className="blue-cluster-section">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "10px", marginBottom: "18px" }}>
+            <div>
+              <span className="clip-badge">BAGIAN 02 • WAJIB 3 BULAN</span>
+              <h2 style={{ fontSize: "19px", margin: 0, color: "#FBFBFD" }}>
+                Dokumentasi Kegiatan SPPD per Bulan
+              </h2>
+              <p style={{ fontSize: "13px", color: "#DCEBFF", margin: "4px 0 0" }}>
+                Format: JPG, JPEG, PNG, atau WEBP • Maksimal {MAX_MB} MB per foto (September, Oktober, November).
+              </p>
+            </div>
+          </div>
 
           <div className="upload-grid-3">
-            {[1, 2, 3].map((slot) => (
-              <div key={slot} className="upload-card">
-                <div style={{ fontWeight: 700, fontSize: "14px", marginBottom: "10px" }}>
-                  Dokumentasi SPPD {slot} *
-                </div>
-                <div className="preview-box">
-                  {previews[slot] ? (
-                    <img src={previews[slot]} alt={`Preview SPPD ${slot}`} />
-                  ) : (
-                    <div style={{ color: "#5A6587", fontSize: "12.5px", padding: "12px" }}>
-                      <ImagePlus size={28} style={{ margin: "0 auto 6px", color: "#209F9D" }} />
-                      Belum ada foto dipilih
+            {[1, 2, 3].map((slot) => {
+              const bulanLabel = SPPD_MONTHS[slot];
+              return (
+                <div key={slot} className="upload-card">
+                  <span className="clip-badge">BULAN {bulanLabel.toUpperCase()}</span>
+                  <div style={{ fontWeight: 800, fontSize: "14px", marginBottom: "10px", color: "#17213E" }}>
+                    SPPD Bulan {bulanLabel} *
+                  </div>
+                  <div className="preview-box">
+                    {previews[slot] ? (
+                      <img src={previews[slot]} alt={`Preview SPPD Bulan ${bulanLabel}`} />
+                    ) : (
+                      <div style={{ color: "#4A5A82", fontSize: "12.5px", padding: "12px" }}>
+                        <ImagePlus size={28} style={{ margin: "0 auto 6px", color: "#2578F4" }} />
+                        Belum ada foto SPPD {bulanLabel}
+                      </div>
+                    )}
+                  </div>
+
+                  <label className="btn-outline" style={{ width: "100%", justifyContent: "center" }}>
+                    <UploadCloud size={15} />
+                    <span>{files[slot] ? "Ganti Foto" : `Pilih Foto ${bulanLabel}`}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => handleFileChange(slot, e)}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+
+                  {files[slot] && (
+                    <div style={{ fontSize: "11.5px", color: "#4A5A82", marginTop: "8px" }}>
+                      {files[slot].name} ({(files[slot].size / 1024 / 1024).toFixed(2)} MB)
                     </div>
                   )}
                 </div>
-
-                <label className="btn-outline" style={{ width: "100%", justifyContent: "center" }}>
-                  <UploadCloud size={15} />
-                  <span>{files[slot] ? "Ganti Foto" : `Pilih Foto SPPD ${slot}`}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => handleFileChange(slot, e)}
-                    style={{ display: "none" }}
-                  />
-                </label>
-
-                {files[slot] && (
-                  <div style={{ fontSize: "11.5px", color: "#5A6587", marginTop: "8px" }}>
-                    {files[slot].name} ({(files[slot].size / 1024 / 1024).toFixed(2)} MB)
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -377,14 +431,14 @@ export default function PublicReportFormPage() {
             justifyContent: "space-between",
             flexWrap: "wrap",
             gap: "16px",
-            background: "#F8FAFC",
+            background: "#EBF1FA",
             padding: "18px 22px",
-            borderRadius: "20px",
-            border: "1px solid #E6EEF4",
+            borderRadius: "22px",
+            border: "1px solid #D5E1F4",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-            <span style={{ fontSize: "13.5px", fontWeight: 700 }}>
+            <span style={{ fontSize: "13.5px", fontWeight: 700, color: "#17213E" }}>
               Verifikasi Keamanan: <span className="badge-yellow">{captcha.question}</span>
             </span>
             <input

@@ -41,7 +41,7 @@ export default function CetakLampiranPage() {
 
   if (loading) {
     return (
-      <div style={{ padding: "40px", textAlign: "center", color: "#222B50" }}>
+      <div style={{ padding: "40px", textAlign: "center", color: "#FBFBFD" }}>
         Menyiapkan lembar cetak lampiran dokumentasi...
       </div>
     );
@@ -49,8 +49,8 @@ export default function CetakLampiranPage() {
 
   if (error || !report) {
     return (
-      <div style={{ maxWidth: "600px", margin: "40px auto", background: "#FFFFFF", padding: "24px", borderRadius: "20px" }}>
-        <p style={{ color: "#B91C1C", fontWeight: 700, marginBottom: "16px" }}>{error || "Laporan tidak ditemukan."}</p>
+      <div style={{ maxWidth: "600px", margin: "40px auto", background: "#FBFBFD", padding: "24px", borderRadius: "20px" }}>
+        <p style={{ color: "#B42318", fontWeight: 700, marginBottom: "16px" }}>{error || "Laporan tidak ditemukan."}</p>
         <button type="button" onClick={() => router.back()} className="btn-outline">
           <ArrowLeft size={16} /> Kembali
         </button>
@@ -59,13 +59,13 @@ export default function CetakLampiranPage() {
   }
 
   const photos = [
-    { num: 1, label: "Dokumentasi Kegiatan SPPD 1", id: report.sppd1Id },
-    { num: 2, label: "Dokumentasi Kegiatan SPPD 2", id: report.sppd2Id },
-    { num: 3, label: "Dokumentasi Kegiatan SPPD 3", id: report.sppd3Id },
+    { num: 1, label: "SPPD Bulan September", id: report.sppd1Id },
+    { num: 2, label: "SPPD Bulan Oktober", id: report.sppd2Id },
+    { num: 3, label: "SPPD Bulan November", id: report.sppd3Id },
   ];
 
   return (
-    <div style={{ maxWidth: "820px", margin: "0 auto" }}>
+    <div style={{ maxWidth: "820px", margin: "0 auto", padding: "18px" }}>
       <div
         className="no-print"
         style={{
@@ -74,16 +74,16 @@ export default function CetakLampiranPage() {
           alignItems: "center",
           gap: "12px",
           marginBottom: "16px",
-          background: "#FFFFFF",
+          background: "#FBFBFD",
           padding: "14px 20px",
           borderRadius: "18px",
-          boxShadow: "0 8px 24px rgba(34, 43, 80, 0.06)",
+          boxShadow: "0 8px 24px rgba(15, 35, 75, 0.14)",
         }}
       >
         <button type="button" onClick={() => router.back()} className="btn-outline">
           <ArrowLeft size={16} /> Kembali
         </button>
-        <div style={{ fontSize: "13px", color: "#5A6587", fontWeight: 600 }}>
+        <div style={{ fontSize: "13px", color: "#4A5A82", fontWeight: 600 }}>
           Pratinjau Cetak Lampiran Foto (Ukuran A4)
         </div>
         <button type="button" onClick={() => window.print()} className="btn-primary">
@@ -94,14 +94,13 @@ export default function CetakLampiranPage() {
       <div
         className="print-sheet"
         style={{
-          background: "#FFFFFF",
+          background: "#FBFBFD",
           borderRadius: "20px",
           padding: "32px 36px",
-          boxShadow: "0 12px 32px rgba(34, 43, 80, 0.08)",
-          color: "#111827",
+          boxShadow: "0 12px 32px rgba(15, 35, 75, 0.14)",
+          color: "#17213E",
         }}
       >
-        {/* Kop Surat Sekolah */}
         <div
           style={{
             display: "flex",
@@ -124,10 +123,10 @@ export default function CetakLampiranPage() {
             <div style={{ fontSize: "13px", fontWeight: 700 }}>
               DINAS PENDIDIKAN DAN KEBUDAYAAN
             </div>
-            <div style={{ fontSize: "18px", fontWeight: 800, color: "#111827", marginTop: "2px" }}>
+            <div style={{ fontSize: "18px", fontWeight: 800, color: "#17213E", marginTop: "2px" }}>
               SMK NEGERI 1 SIMPANG EMPAT
             </div>
-            <div style={{ fontSize: "11.5px", color: "#4B5563", marginTop: "2px" }}>
+            <div style={{ fontSize: "11.5px", color: "#4A5A82", marginTop: "2px" }}>
               Kabupaten Banjar, Kalimantan Selatan • Lampiran Dokumentasi Kegiatan PKL
             </div>
           </div>
@@ -137,12 +136,11 @@ export default function CetakLampiranPage() {
           <h1 style={{ fontSize: "16px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.03em" }}>
             Lampiran Foto Dokumentasi Kegiatan PKL
           </h1>
-          <div style={{ fontSize: "12.5px", color: "#4B5563", marginTop: "3px" }}>
+          <div style={{ fontSize: "12.5px", color: "#4A5A82", marginTop: "3px" }}>
             Nomor Laporan: <strong>{report.idLaporan}</strong>
           </div>
         </div>
 
-        {/* Identitas Laporan */}
         <table
           style={{
             width: "100%",
@@ -170,7 +168,6 @@ export default function CetakLampiranPage() {
           </tbody>
         </table>
 
-        {/* Grid 3 Foto Dokumentasi */}
         <div
           style={{
             display: "grid",
@@ -183,7 +180,7 @@ export default function CetakLampiranPage() {
               key={p.num}
               className="print-photo-card"
               style={{
-                border: "1px solid #D1D5DB",
+                border: "1px solid #C8D6EC",
                 borderRadius: "12px",
                 padding: "12px",
                 gridColumn: idx === 2 ? "1 / span 2" : "auto",
@@ -198,7 +195,7 @@ export default function CetakLampiranPage() {
                   fontWeight: 700,
                   marginBottom: "8px",
                   textAlign: "center",
-                  color: "#1F2937",
+                  color: "#17213E",
                 }}
               >
                 {p.label}
@@ -207,7 +204,7 @@ export default function CetakLampiranPage() {
                 style={{
                   width: "100%",
                   aspectRatio: "4 / 3",
-                  background: "#F9FAFB",
+                  background: "#EDF2FA",
                   borderRadius: "8px",
                   overflow: "hidden",
                   display: "grid",
@@ -221,14 +218,13 @@ export default function CetakLampiranPage() {
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   />
                 ) : (
-                  <span style={{ fontSize: "12px", color: "#6B7280" }}>Foto tidak tersedia</span>
+                  <span style={{ fontSize: "12px", color: "#4A5A82" }}>Foto tidak tersedia</span>
                 )}
               </div>
             </div>
           ))}
         </div>
 
-        {/* Kolom Pengesahan */}
         <div
           style={{
             marginTop: "28px",

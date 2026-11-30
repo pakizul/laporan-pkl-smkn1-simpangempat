@@ -7,9 +7,9 @@ export default function ReportDetailModal({ report, onClose }) {
   if (!report) return null;
 
   const photos = [
-    { label: "Dokumentasi SPPD 1", id: report.sppd1Id, url: report.sppd1Url },
-    { label: "Dokumentasi SPPD 2", id: report.sppd2Id, url: report.sppd2Url },
-    { label: "Dokumentasi SPPD 3", id: report.sppd3Id, url: report.sppd3Url },
+    { label: "SPPD Bulan September", id: report.sppd1Id, url: report.sppd1Url },
+    { label: "SPPD Bulan Oktober", id: report.sppd2Id, url: report.sppd2Url },
+    { label: "SPPD Bulan November", id: report.sppd3Id, url: report.sppd3Url },
   ];
 
   return (
@@ -17,7 +17,7 @@ export default function ReportDetailModal({ report, onClose }) {
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(34, 43, 80, 0.52)",
+        background: "rgba(18, 34, 68, 0.56)",
         display: "grid",
         placeItems: "center",
         padding: "16px",
@@ -27,8 +27,8 @@ export default function ReportDetailModal({ report, onClose }) {
     >
       <div
         style={{
-          background: "#FFFFFF",
-          borderRadius: "24px",
+          background: "#FBFBFD",
+          borderRadius: "26px",
           maxWidth: "860px",
           width: "100%",
           maxHeight: "90vh",
@@ -40,7 +40,7 @@ export default function ReportDetailModal({ report, onClose }) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", gap: "10px", flexWrap: "wrap" }}>
           <div>
             <span className="badge-turquoise">{report.idLaporan}</span>
-            <h2 style={{ fontSize: "20px", marginTop: "8px" }}>Detail Laporan Kegiatan PKL</h2>
+            <h2 style={{ fontSize: "20px", marginTop: "8px", color: "#17213E" }}>Detail Laporan Kegiatan PKL</h2>
           </div>
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
             <Link
@@ -58,22 +58,22 @@ export default function ReportDetailModal({ report, onClose }) {
 
         <div className="form-grid-2" style={{ marginBottom: "22px" }}>
           <div className="form-section" style={{ marginBottom: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#5A6587" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#4A5A82" }}>
               <User size={15} /> Nama Guru Pembimbing
             </div>
-            <div style={{ fontWeight: 700, fontSize: "15px", marginTop: "4px" }}>{report.namaGuru}</div>
+            <div style={{ fontWeight: 700, fontSize: "15px", marginTop: "4px", color: "#17213E" }}>{report.namaGuru}</div>
           </div>
 
           <div className="form-section" style={{ marginBottom: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#5A6587" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#4A5A82" }}>
               <Building2 size={15} /> Tempat PKL / Industri
             </div>
-            <div style={{ fontWeight: 700, fontSize: "15px", marginTop: "4px" }}>{report.tempatPkl}</div>
+            <div style={{ fontWeight: 700, fontSize: "15px", marginTop: "4px", color: "#17213E" }}>{report.tempatPkl}</div>
           </div>
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#5A6587" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#4A5A82" }}>
             <Calendar size={15} /> Dikirim pada: <strong>{report.waktuKirim}</strong>
           </div>
           {report.folderUrl && (
@@ -85,13 +85,13 @@ export default function ReportDetailModal({ report, onClose }) {
 
         <div className="upload-grid-3">
           {photos.map((p) => (
-            <div key={p.label} className="upload-card" style={{ borderStyle: "solid" }}>
-              <div style={{ fontWeight: 700, fontSize: "13px", marginBottom: "10px" }}>{p.label}</div>
+            <div key={p.label} className="upload-card">
+              <div style={{ fontWeight: 700, fontSize: "13px", marginBottom: "10px", color: "#17213E" }}>{p.label}</div>
               <div className="preview-box">
                 {p.id ? (
                   <img src={`/api/reports/photo/${p.id}`} alt={p.label} />
                 ) : (
-                  <span style={{ fontSize: "12px", color: "#5A6587" }}>Tidak ada preview</span>
+                  <span style={{ fontSize: "12px", color: "#4A5A82" }}>Tidak ada preview</span>
                 )}
               </div>
               {p.url && (
